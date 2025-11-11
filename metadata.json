@@ -1,0 +1,5 @@
+{
+  "name": "Blockbuster Challenge: Learn & Play",
+  "description": "A high-stakes quiz game where players choose a subject and answer questions with no clues or second chances. Incorrect answers trigger a 10-question penalty round to regain a life. Test your knowledge across various subjects and difficulty levels with dynamic themes and music.",
+  "requestFramePermissions": []
+}
