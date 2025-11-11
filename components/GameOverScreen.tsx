@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { THEMES } from '../constants';
 
@@ -28,7 +27,7 @@ const GameOverScreen: React.FC<GameOverScreenProps> = ({ score, correctAnswers, 
             <span>{correctAnswers}</span>
           </div>
           <div className="flex justify-between bg-white/10 p-3 rounded-lg">
-            <span className="font-semibold">Questions Answered:</span>
+            <span className="font-semibold">Questions Attempted:</span>
             <span>{levelReached}</span>
           </div>
         </div>

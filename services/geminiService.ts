@@ -1,10 +1,10 @@
-
 import { GoogleGenAI, Type } from "@google/genai";
 import { GameSettings, Question } from '../types';
 
-if (!process.env.API_KEY) {
-  throw new Error("API_KEY environment variable not set");
-}
+// This check is moved inside the function to avoid a top-level crash.
+// if (!process.env.API_KEY) {
+//   throw new Error("API_KEY environment variable not set");
+// }
 
 const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
 
@@ -24,6 +24,12 @@ const questionSchema = {
 };
 
 export const generateQuestions = async (settings: GameSettings, count: number): Promise<Question[]> => {
+  if (!process.env.API_KEY) {
+    console.error("API_KEY environment variable not set. Returning fallback data.");
+    // Return an empty array to be handled by the UI, preventing a crash.
+    return [];
+  }
+
   try {
     const prompt = `Generate ${count} quiz questions for a game.
     The questions must be direct-answer, not multiple choice.

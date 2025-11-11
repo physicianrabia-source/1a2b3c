@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { GameState, GameSettings, Question } from './types';
 import { THEMES, INITIAL_LIVES, MAIN_GAME_QUESTIONS_COUNT } from './constants';
@@ -15,8 +14,10 @@ const App: React.FC = () => {
   const [score, setScore] = useState(0);
   const [mainQuestions, setMainQuestions] = useState<Question[]>([]);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [correctAnswers, setCorrectAnswers] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [feedback, setFeedback] = useState<'correct' | 'incorrect' | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const themeConfig = gameSettings ? THEMES[gameSettings.theme] : THEMES.cinema;
 
@@ -29,11 +30,20 @@ const App: React.FC = () => {
 
   const handleStartGame = async (settings: GameSettings) => {
     setIsLoading(true);
+    setError(null);
     setGameSettings(settings);
     const questions = await generateQuestions(settings, MAIN_GAME_QUESTIONS_COUNT);
+    
+    if (questions.length === 0) {
+        setError("Failed to start game. The API key may be missing or invalid.");
+        setIsLoading(false);
+        return;
+    }
+
     setMainQuestions(questions);
     setLives(INITIAL_LIVES);
     setScore(0);
+    setCorrectAnswers(0);
     setCurrentQuestionIndex(0);
     setGameState(GameState.PLAYING);
     setIsLoading(false);
@@ -46,6 +56,7 @@ const App: React.FC = () => {
     if (isCorrect) {
       setFeedback('correct');
       setScore(s => s + 100);
+      setCorrectAnswers(c => c + 1);
       
       if (currentQuestionIndex + 1 === mainQuestions.length) {
         setGameState(GameState.WIN);
@@ -66,12 +77,8 @@ const App: React.FC = () => {
 
   const handlePenaltySuccess = () => {
     setLives(l => Math.min(INITIAL_LIVES, l + 1));
-    if (currentQuestionIndex + 1 >= mainQuestions.length) {
-       setGameState(GameState.WIN);
-    } else {
-       setCurrentQuestionIndex(i => i + 1);
-       setGameState(GameState.PLAYING);
-    }
+    // Return to the same question instead of skipping it.
+    setGameState(GameState.PLAYING);
   };
 
   const handlePenaltyFail = () => {
@@ -81,16 +88,28 @@ const App: React.FC = () => {
   const handlePlayAgain = () => {
     setGameSettings(null);
     setGameState(GameState.MENU);
+    setError(null);
   };
-  
-  const correctAnswersCount = mainQuestions.slice(0, currentQuestionIndex).length;
 
   const renderContent = () => {
-    if (isLoading) {
+    if (isLoading || error) {
       return (
         <div className={`min-h-screen w-full flex flex-col items-center justify-center p-4 ${themeConfig.bg} bg-cover bg-center ${themeConfig.text}`}>
-            <div className="animate-spin rounded-full h-24 w-24 border-t-4 border-b-4 border-white"></div>
-            <p className="text-2xl mt-6">Starting your challenge...</p>
+            {isLoading && (
+                <>
+                    <div className="animate-spin rounded-full h-24 w-24 border-t-4 border-b-4 border-white"></div>
+                    <p className="text-2xl mt-6">Starting your challenge...</p>
+                </>
+            )}
+            {error && (
+                <div className="text-center bg-black/50 p-8 rounded-lg">
+                    <h2 className="text-3xl font-bold text-red-500 mb-4">Error</h2>
+                    <p className="text-xl mb-6">{error}</p>
+                    <button onClick={handlePlayAgain} className={`text-white font-bold py-3 px-6 rounded-lg text-lg transition duration-300 ${themeConfig.primary}`}>
+                        Back to Menu
+                    </button>
+                </div>
+            )}
         </div>
       );
     }
@@ -126,8 +145,8 @@ const App: React.FC = () => {
         return (
             <GameOverScreen
                 score={score}
-                correctAnswers={correctAnswersCount + (gameState === GameState.WIN ? 1 : 0)}
-                levelReached={currentQuestionIndex + (gameState === GameState.WIN ? 1 : 0)}
+                correctAnswers={correctAnswers}
+                levelReached={currentQuestionIndex + 1}
                 themeConfig={themeConfig}
                 onPlayAgain={handlePlayAgain}
                 isWin={gameState === GameState.WIN}
